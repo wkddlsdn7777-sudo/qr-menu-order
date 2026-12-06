@@ -50,7 +50,8 @@
   function loadApp(search) {
     return fetch('../index.html').then(function (r) { return r.text(); }).then(function (html) {
       var hook = '<base href="../">' +
-        '<script>window.__errs=[];' +
+        '<script>try{history.replaceState({},"","' + search + '")}catch(e){}' +
+        'window.__errs=[];' +
         'window.addEventListener("error",function(e){window.__errs.push("error: "+e.message)});' +
         'window.addEventListener("unhandledrejection",function(e){window.__errs.push("rejection: "+e.reason)});' +
         'var _ce=console.error;console.error=function(){window.__errs.push("console.error: "+[].slice.call(arguments).join(" "));_ce.apply(console,arguments)};<\/script>';
@@ -60,7 +61,6 @@
       });
       var d = frame.contentDocument;
       d.open(); d.write(doc); d.close();
-      try { frame.contentWindow.history.replaceState({}, '', search); } catch (e) {}
       return done.then(function () { return frame.contentWindow; });
     });
   }
