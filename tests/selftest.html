@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자체 테스트 · QR 메뉴 시제품</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+         margin: 0; padding: 20px; background: #fbf6ef; color: #241a12; }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  #summary { font-weight: 800; margin: 0 0 14px; }
+  #summary.pass { color: #1f6b46; }
+  #summary.fail { color: #a3271c; }
+  ol { padding-left: 22px; font-size: 14px; line-height: 1.55; }
+  li { margin-bottom: 4px; }
+  li.fail { color: #a3271c; font-weight: 700; }
+  li .d { color: #5c4a3d; font-weight: 400; }
+  iframe { width: 390px; height: 640px; border: 1px solid #d9c8b4; border-radius: 14px; margin-top: 16px; background: #fff; }
+</style>
+</head>
+<body>
+<h1>QR 메뉴·주문 시제품 — 자체 테스트</h1>
+<p id="summary">실행 중…</p>
+<ol id="results"></ol>
+<iframe id="frame" title="테스트 대상 앱"></iframe>
+
+<script>
+(function () {
+  'use strict';
+  var frame = document.getElementById('frame');
+  var results = document.getElementById('results');
+  var pass = 0, fail = 0, log = [];
+
+  function ok(name, cond, detail) {
+    if (cond) pass++;
+    else fail++;
+    var li = document.createElement('li');
+    li.className = cond ? 'pass' : 'fail';
+    li.innerHTML = (cond ? 'PASS ' : 'FAIL ') + name +
+      (detail ? ' <span class="d">— ' + String(detail).replace(/</g, '&lt;') + '</span>' : '');
+    results.appendChild(li);
+    log.push((cond ? 'PASS  ' : 'FAIL  ') + name + (detail ? '  — ' + detail : ''));
+  }
+
+  function eq(name, actual, expected) {
+    var a = JSON.stringify(actual), e = JSON.stringify(expected);
+    ok(name, a === e, a === e ? '' : '실제 ' + a + ' / 기대 ' + e);
+  }
+
+  function loadApp(search) {
+    return fetch('../index.html').then(function (r) { return r.text(); }).then(function (html) {
+      var hook = '<base href="../">' +
+        '<script>window.__errs=[];' +
+        'window.addEventListener("error",function(e){window.__errs.push("error: "+e.message)});' +
+        'window.addEventListener("unhandledrejection",function(e){window.__errs.push("rejection: "+e.reason)});' +
+        'var _ce=console.error;console.error=function(){window.__errs.push("console.error: "+[].slice.call(arguments).join(" "));_ce.apply(console,arguments)};<\/script>';
+      var doc = html.replace('<head>', '<head>' + hook);
+      var done = new Promise(function (resolve) {
+        frame.addEventListener('load', function () { setTimeout(resolve, 120); }, { once: true });
+      });
+      var d = frame.contentDocument;
+      d.open(); d.write(doc); d.close();
+      try { frame.contentWindow.history.replaceState({}, '', search); } catch (e) {}
+      return done.then(function () { return frame.contentWindow; });
+    });
+  }
+
+  function byItem(win, id) { return win.document.querySelector('[data-add="' + id + '"]'); }
+  function click(win, el) { if (!el) throw new Error('요소 없음'); el.click(); }
+
+  var flowOrderNo = '';
+
+  loadApp('?t=2').then(function (win) {
+    var Q = win.__QRM;
+    ok('앱이 로드되어 __QRM 이 노출됨', !!Q);
+    var doc = win.document;
+
+    // ---------- 화면 구성 ----------
+    eq('메뉴 카드 12개 렌더', doc.querySelectorAll('.card').length, 12);
+    eq('카테고리 탭 3개', doc.querySelectorAll('.tab').length, 3);
+    eq('매장 이름 표시', doc.getElementById('store-name').textContent, '샘플카페 온기');
+    eq('리뷰 영역은 자리만(버튼 없음)', doc.querySelectorAll('.placeholder-row button').length, 0);
+    ok('결제·개인정보 입력칸 없음', doc.querySelectorAll('input[type=email],input[type=tel],input[type=password]').length === 0);
+    ok('테이블 ?t=2 반영', Q.state.table === '2' && Q.state.fixedTable === true, 'state.table=' + Q.state.table);
+
+    // ---------- 가격 계산 ----------
+    var americano = Q.menu.filter(function (m) { return m.id === 'c1'; })[0];
+    var milktea = Q.menu.filter(function (m) { return m.id === 'd3'; })[0];
+    eq('기본가 아메리카노', Q.unitPrice(americano, Q.defaultOptions(americano)), 3000);
+    eq('라지(+500) + 샷2(+1000) = 4,500', Q.unitPrice(americano, { size: 1, ice: 0, shot: 2 }), 4500);
+    eq('얼음 없이 추가금 0', Q.unitPrice(americano, { size: 0, ice: 2, shot: 0 }), 3000);
+    eq('밀크티 라지 + 펄 = 5,500', Q.unitPrice(milktea, { size: 1, ice: 0, pearl: 1 }), 5500);
+    eq('옵션 문구', Q.optionsText(americano, { size: 1, ice: 0, shot: 2 }), '라지 · 보통 · 샷 추가 2');
+
+    // ---------- 장바구니 ----------
+    var cart = [];
+    Q.addToCart(cart, americano, { size: 1, ice: 0, shot: 2 }, 2);
+    eq('같은 옵션 담기 → 한 줄로 합쳐짐(2개)', [cart.length, cart[0].qty], [1, 2]);
+    Q.addToCart(cart, americano, { size: 1, ice: 0, shot: 2 }, 1);
+    eq('같은 옵션 1개 더 → 3개', cart[0].qty, 3);
+    Q.addToCart(cart, americano, { size: 0, ice: 0, shot: 0 }, 1);
+    eq('다른 옵션은 별도 줄로 추가', [cart.length, cart[1].qty], [2, 1]);
+    Q.addToCart(cart, Q.menu.filter(function (m) { return m.id === 'b2'; })[0], {}, 1);
+    eq('합계 4,500×3 + 3,000 + 5,500 = 22,000', Q.cartTotal(cart), 22000);
+    eq('총 수량', Q.cartCount(cart), 5);
+
+    var order = Q.buildOrder(cart, '2', '  덜 달게  ', Date.now());
+    eq('주문 총액', order.total, 22000);
+    eq('메모 앞뒤 공백 제거', order.memo, '덜 달게');
+    eq('주문 줄 이름 보존', order.lines[0].name, '아메리카노');
+
+    // ---------- 저장 형식 ----------
+    var parsed = Q.parseOrdersPayload({ orders: [{ no: 'X-1', ts: '2026-12-06T01:00:00.000Z', total: '9000', lines: [] }, { bad: true }] });
+    ok('시트 응답 파싱(문자열 시각·숫자 총액)', parsed.length === 1 && parsed[0].total === 9000 && parsed[0].ts > 0);
+    ok('HTML 이스케이프', Q.esc('<img src=x onerror=alert(1)>').indexOf('<') === -1);
+
+    // ---------- 실제 화면 조작 ----------
+    win.localStorage.clear();
+    click(win, byItem(win, 'c1'));
+    ok('옵션 시트 열림', doc.getElementById('sheet').open === true);
+    click(win, doc.querySelector('[data-g="size"][data-v="1"]'));
+    click(win, doc.querySelector('[data-cg="shot"][data-cd="1"]'));
+    click(win, doc.querySelector('[data-cg="shot"][data-cd="1"]'));
+    click(win, doc.querySelector('[data-cg="shot"][data-cd="1"]')); // 3번째는 막혀야 함(max 2)
+    eq('샷 최대 2개 제한', Q.state.draft.opts.shot, 2);
+    click(win, doc.querySelector('[data-qty="1"]'));
+    eq('담기 버튼 금액(라지+샷2 = 4,500 × 2)', doc.getElementById('draft-add').textContent, '9,000원 담기');
+    click(win, doc.getElementById('draft-add'));
+    eq('장바구니 바 표시', doc.getElementById('cartbar').hidden, false);
+    eq('장바구니 금액', doc.getElementById('cart-sum').textContent, '9,000원');
+
+    click(win, byItem(win, 'b2')); // 옵션 없는 디저트는 바로 담김
+    eq('옵션 없는 메뉴는 바로 담김(총 3개)', doc.getElementById('cart-count-label').textContent, '3개 담김');
+
+    click(win, doc.getElementById('cart-open'));
+    click(win, doc.querySelector('[data-cart-qty="1"]'));
+    eq('장바구니 수량 +1 반영 합계 19,000', doc.getElementById('cart-total').textContent, '19,000원');
+    var memo = doc.getElementById('cart-memo');
+    memo.value = '테스트 주문입니다';
+    memo.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+    click(win, doc.getElementById('cart-submit'));
+    var no = doc.querySelector('.receipt .no');
+    flowOrderNo = no ? no.textContent : '';
+    ok('주문번호 형식(온기-MMDD-NN)', /^온기-\d{4}-\d{2}$/.test(flowOrderNo), flowOrderNo);
+    ok('완료 화면에 결제 안내', doc.querySelector('.receipt .paynote').textContent.indexOf('직원이 주문을 확인한 뒤 결제') === 0);
+    eq('주문 후 장바구니 비움', Q.state.cart.length, 0);
+
+    // 두 번째 주문(메모 없이) → 번호 증가 확인
+    click(win, byItem(win, 'b1'));
+    click(win, doc.getElementById('cart-open'));
+    click(win, doc.getElementById('cart-submit'));
+    var no2 = doc.querySelector('.receipt .no').textContent;
+    ok('두 번째 주문번호가 이어짐', no2 !== flowOrderNo && /^온기-\d{4}-\d{2}$/.test(no2), no2);
+
+    eq('로드 중 콘솔 오류/예외 0', (win.__errs || []).length, 0);
+    if ((win.__errs || []).length) log.push('  오류 내용: ' + win.__errs.join(' | '));
+
+    // ---------- 사장님 화면 ----------
+    return loadApp('?admin=wrong');
+  }).then(function (win) {
+    ok('잘못된 관리자 코드 → 접근 차단', win.document.getElementById('locked-view').hidden === false);
+    return loadApp('?admin=ongi-1206');
+  }).then(function (win) {
+    var doc = win.document;
+    ok('사장님 화면 열림', doc.getElementById('admin-view').hidden === false);
+    eq('주문이 목록에 표시됨', doc.querySelectorAll('.order').length, 2);
+    var first = doc.querySelector('.order');
+    ok('주문번호·테이블·합계 표시', first.textContent.indexOf(flowOrderNo) > -1 && first.textContent.indexOf('2번') > -1 && first.textContent.indexOf('9,000원') > -1);
+    ok('메모 표시', doc.getElementById('orders').textContent.indexOf('테스트 주문입니다') > -1);
+    eq('30초 자동 새로고침 설정값', Q_CONF(win).refreshSeconds, 30);
+    eq('로드 중 콘솔 오류/예외 0 (사장님 화면)', (win.__errs || []).length, 0);
+
+    var summary = document.getElementById('summary');
+    summary.textContent = (fail === 0 ? '전체 통과 ' : '실패 있음 ') + pass + '/' + (pass + fail);
+    summary.className = fail === 0 ? 'pass' : 'fail';
+    document.title = (fail === 0 ? 'PASS ' : 'FAIL ') + pass + '/' + (pass + fail);
+    window.__RESULT = { pass: pass, fail: fail, log: log };
+  }).catch(function (err) {
+    ok('테스트 실행', false, err && err.message ? err.message : String(err));
+    var summary = document.getElementById('summary');
+    summary.textContent = '중단됨 — ' + (err && err.message);
+    summary.className = 'fail';
+    document.title = 'FAIL ' + pass + '/' + (pass + fail);
+    window.__RESULT = { pass: pass, fail: fail, log: log };
+  });
+
+  function Q_CONF(win) { return win.__QRM.config; }
+})();
+</script>
+</body>
+</html>
