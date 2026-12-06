@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모바일 뷰포트 확인 · QR 메뉴 시제품</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f0e9e0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; color: #241a12; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  p { font-size: 13px; color: #5c4a3d; margin: 0 0 16px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  iframe { width: 390px; height: 844px; border: 8px solid #241a12; border-radius: 26px; background: #fff; }
+</style>
+</head>
+<body>
+<h1>모바일 뷰포트(390×844) 확인</h1>
+<p>iPhone 12~14 폭과 같은 390px 안에서 손님 화면과 사장님 화면을 엽니다. iframe은 자체 뷰포트를 가지므로 미디어쿼리도 이 폭으로 적용됩니다.</p>
+<div class="row">
+  <figure>
+    <figcaption>손님 화면 (?t=3)</figcaption>
+    <iframe id="guest" src="../index.html?t=3" title="손님 화면"></iframe>
+  </figure>
+  <figure>
+    <figcaption>사장님 화면 (?admin=ongi-1206)</figcaption>
+    <iframe id="admin" src="../index.html?admin=ongi-1206" title="사장님 화면"></iframe>
+  </figure>
+</div>
+</body>
+</html>
