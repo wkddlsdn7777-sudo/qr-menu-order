@@ -168,8 +168,8 @@ button { cursor: pointer; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo .ph-note {
   position: absolute; bottom: 4px; right: 6px;
-  font-size: 9px; font-weight: 600; letter-spacing: 0;
-  color: rgba(255,255,255,0.82);
+  font-size: 10px; font-weight: 700; letter-spacing: 0;
+  color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.45);
 }
 
 .card-body { display: flex; flex-direction: column; min-width: 0; }
@@ -222,7 +222,7 @@ button { cursor: pointer; }
 
 .foot {
   padding: 26px 18px 30px;
-  font-size: 12px; color: #8a7767; text-align: center; line-height: 1.6;
+  font-size: 12.5px; color: #6f5c4c; text-align: center; line-height: 1.65;
 }
 
 /* ---------- 장바구니 바 ---------- */
@@ -439,7 +439,7 @@ textarea { min-height: 80px; resize: vertical; }
   margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line);
   display: flex; justify-content: space-between; font-weight: 800; font-size: 15px;
 }
-.admin-foot { padding: 22px 16px; font-size: 12px; color: #8a7767; line-height: 1.6; text-align: center; }
+.admin-foot { padding: 22px 16px; font-size: 12.5px; color: #6f5c4c; line-height: 1.65; text-align: center; }
 
 .locked { max-width: 480px; margin: 60px auto; padding: 0 20px; text-align: center; }
 .locked h1 { font-size: 20px; }
