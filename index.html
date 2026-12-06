@@ -1,1 +1,97 @@
-<!doctype html><meta charset="utf-8"><title>준비중</title><p>세팅중</p>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a3f1f">
+<meta name="description" content="매장 QR 메뉴·주문 시제품 (데모) — 샘플카페 온기. 실제 매장이 아닙니다.">
+<title>샘플카페 온기 · QR 메뉴</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#menu">메뉴로 바로가기</a>
+
+<!-- ===== 손님 화면 ===== -->
+<div class="app" id="guest-view" hidden>
+  <header class="store-head">
+    <div class="brand-row">
+      <div class="logo" id="store-logo" aria-hidden="true">온기</div>
+      <div>
+        <h1 class="store-name" id="store-name">샘플카페 온기</h1>
+        <p class="store-sub" id="store-tagline">데모 매장</p>
+      </div>
+    </div>
+    <p class="hours"><span class="dot" aria-hidden="true"></span><span id="store-hours">영업시간</span></p>
+    <p class="demo-note" id="store-notice"></p>
+  </header>
+
+  <nav class="tabs" id="cat-tabs" aria-label="메뉴 분류"></nav>
+
+  <main class="menu" id="menu">
+    <!-- 메뉴 목록은 app.js가 그립니다 -->
+    <section class="placeholder-row" aria-label="준비 중인 기능">
+      <div class="placeholder">
+        <h3>리뷰 <span class="soon">준비 중</span></h3>
+        <p>영수증 리뷰 모아 보기는 다음 단계에서 붙일 자리입니다. 지금은 동작하지 않습니다.</p>
+      </div>
+      <div class="placeholder">
+        <h3>쿠폰·스탬프 <span class="soon">준비 중</span></h3>
+        <p>단골 쿠폰 자리입니다. 이번 시제품에는 넣지 않았습니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><span id="foot-store">샘플카페 온기</span> · QR 메뉴·주문 시제품</p>
+    <p>주문 접수만 하며, 결제는 매장에서 합니다. 손님 개인정보는 받지 않습니다.</p>
+  </footer>
+</div>
+
+<!-- 장바구니 바 -->
+<div class="cartbar" id="cartbar" hidden>
+  <div class="cartbar-inner">
+    <div>
+      <div class="cart-count" id="cart-count-label">0개 담김</div>
+      <div class="cart-sum" id="cart-sum">0원</div>
+    </div>
+    <button class="cart-open" id="cart-open" type="button">장바구니 보기</button>
+  </div>
+</div>
+
+<!-- ===== 사장님 화면 ===== -->
+<div class="admin" id="admin-view" hidden>
+  <header class="admin-head">
+    <h1>주문 목록 · <span id="admin-store">샘플카페 온기</span></h1>
+    <p class="sub">새 주문이 들어오면 30초 안에 자동으로 갱신됩니다.</p>
+    <div class="admin-tools">
+      <span class="mode" id="admin-mode">기기 저장</span>
+      <button type="button" id="admin-refresh">지금 새로고침</button>
+      <span class="stamp" id="admin-stamp">—</span>
+    </div>
+  </header>
+  <main class="orders" id="orders" aria-live="polite"></main>
+  <p class="admin-foot" id="admin-foot"></p>
+</div>
+
+<div class="locked" id="locked-view" hidden>
+  <h1>관리자 코드가 필요합니다</h1>
+  <p>사장님 화면 주소는 <b>?admin=코드</b> 형태입니다. 코드는 매장 설정 파일(assets/data.js)에 있습니다.</p>
+  <p><a href="./">손님 화면으로 가기</a></p>
+</div>
+
+<!-- 공통 다이얼로그 -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head">
+    <h2 class="sheet-title" id="sheet-title">메뉴</h2>
+    <button class="icon-btn" type="button" id="sheet-close" aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="sheet-foot" id="sheet-foot"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
