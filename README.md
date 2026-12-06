@@ -8,6 +8,8 @@
 - 사장님 화면(데모): <https://wkddlsdn7777-sudo.github.io/qr-menu-order/?admin=ongi-1206>
 - 매장은 **가상의 "샘플카페 온기"**입니다. 실존 업체가 아닙니다.
 
+<img src="assets/qr-demo.png" alt="데모 QR 카드 (샘플카페 온기)" width="260">
+
 ## 화면
 
 | 화면 | 내용 |
